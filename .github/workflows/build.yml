@@ -1,1 +1,13 @@
-
+{
+"name": "Собрать APK",
+"on": {"push": {}, "workflow_dispatch": {}},
+"permissions": {"contents": "write"},
+"jobs": {"build": {"runs-on": "ubuntu-latest", "steps": [
+{"uses": "actions/checkout@v4"},
+{"name": "Распаковать проект", "id": "unpack", "run": "if [ -f zvonok9v.zip ]; then unzip -o -q zvonok9v.zip; fi; if [ -f settings.gradle ]; then echo ok=true >> $GITHUB_OUTPUT; else echo 'Загрузите zvonok9v.zip'; fi"},
+{"uses": "actions/setup-java@v4", "if": "steps.unpack.outputs.ok == 'true'", "with": {"distribution": "temurin", "java-version": "17"}},
+{"uses": "gradle/actions/setup-gradle@v4", "if": "steps.unpack.outputs.ok == 'true'", "with": {"gradle-version": "8.7"}},
+{"name": "Сборка", "if": "steps.unpack.outputs.ok == 'true'", "run": "gradle assembleDebug --no-daemon"},
+{"name": "Выложить APK", "if": "steps.unpack.outputs.ok == 'true'", "env": {"GH_TOKEN": "${{ github.token }}"}, "run": "cp app/build/outputs/apk/debug/app-debug.apk Zvonok9V.apk; gh release delete latest --yes --cleanup-tag || true; gh release create latest Zvonok9V.apk --title 'Звонок 9В' --notes 'Скачайте Zvonok9V.apk на телефон сына' --target ${{ github.sha }}"}
+]}}
+}
